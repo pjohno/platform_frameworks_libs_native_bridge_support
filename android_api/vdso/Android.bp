@@ -30,6 +30,8 @@ cc_library_shared {
     arch: {
         arm64: {
             srcs: ["vdso_arm64.S"],
+            // Leptronator: kernel-compatible version definitions (see map file).
+            version_script: "vdso_arm64.map",
         },
         riscv64: {
             srcs: ["vdso_riscv64.S"],
