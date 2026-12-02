@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+/* Modified by The Leptronator contributors for Android 14 (API 34); see the Git history for the changes. */
+
 {
   global:
     __loader_dlopen;
