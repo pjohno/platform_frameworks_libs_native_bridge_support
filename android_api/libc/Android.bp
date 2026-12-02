@@ -30,7 +30,6 @@ cc_library {
         // Definitions come from bionic/libc/Android.bp that force
         // the usage of the correct native allocator.
         "libc_native_allocator_defaults",
-        "keep_symbols",
     ],
     name: "libnative_bridge_guest_libc",
     overrides: ["libc"],
@@ -135,6 +134,11 @@ cc_library {
 
     system_shared_libs: [],
     stl: "none",
+
+    // Leptronator A14: inline equivalent of bionic's A16 "keep_symbols" defaults.
+    strip: {
+        keep_symbols: true,
+    },
 
     sanitize: {
         never: true,

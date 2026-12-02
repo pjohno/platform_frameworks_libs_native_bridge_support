@@ -57,6 +57,8 @@ NATIVE_BRIDGE_PRODUCT_PACKAGES := \
 # libicui18n.bootstrap
 # libicuuc.bootstrap
 
+# Leptronator A14: guest libm is bionic's own libm.bootstrap (Android 14 layout); A16
+# builds a modified libm from bionic libm_defaults, which Android 14 bionic lacks.
 # Original guest libraries.
 # Note: keep in sync with `berberis_all_riscv64_to_x86_64_defaults` in
 #       frameworks/libs/binary_translation/Android.bp.
@@ -69,6 +71,7 @@ NATIVE_BRIDGE_ORIG_GUEST_LIBS := \
     libdl_android.bootstrap \
     libicu.bootstrap \
     liblog \
+    libm.bootstrap \
     libsqlite \
     libssl \
     libstdc++ \
@@ -92,7 +95,6 @@ NATIVE_BRIDGE_MODIFIED_GUEST_LIBS := \
     libGLESv2 \
     libGLESv3 \
     libjnigraphics \
-    libm \
     libmediandk \
     libnativehelper \
     libnativewindow \

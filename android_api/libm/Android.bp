@@ -22,37 +22,9 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
-cc_library_static {
-    name: "libm_for_native_bridge",
-    defaults: [
-        // Definitions come from bionic/libm/Android.bp
-        "libm_defaults",
-    ],
-}
+// Leptronator A14: removed "libm_for_native_bridge" (needs bionic libm_defaults, absent in Android 14; guest libm is bionic libm.bootstrap).
 
-cc_library {
-    name: "libnative_bridge_guest_libm",
-    defaults: [
-        "native_bridge_stub_library_defaults",
-    ],
-
-    whole_static_libs: ["libm_for_native_bridge"],
-
-    arch: {
-        arm: {
-            srcs: ["stubs_arm.cpp"],
-        },
-        arm64: {
-            srcs: ["stubs_arm64.cpp"],
-        },
-        riscv64: {
-            srcs: ["stubs_riscv64.cpp"],
-        },
-    },
-
-    overrides: ["libm"],
-    stem: "libm",
-}
+// Leptronator A14: removed "libnative_bridge_guest_libm" (needs bionic libm_defaults, absent in Android 14; guest libm is bionic libm.bootstrap).
 
 filegroup {
     name: "native_bridge_proxy_libm_files",
