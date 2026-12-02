@@ -3561,7 +3561,16 @@ func printCustomTrampolies(w io.Writer, sorted_command_names []string, commands 
 		// when vkAllocateCommandBuffers functions is called.
 		// To handle VkCommandBufferBeginInfo we need side-channel to pass that boolean from vkAllocateCommandBuffers to
 		// vkBeginCommandBuffer, that's why we need to skip automatically generation of converter.
-		if params_are_compatible || name == "vkAllocateCommandBuffers" || name == "vkBeginCommandBuffer" {
+		adjust_api_version := ""
+		if guest_arch == cpp_types.Arm64 {
+			switch name {
+			case "vkGetPhysicalDeviceProperties":
+				adjust_api_version = "\n  pProperties_host->apiVersion = std::min(pProperties_host->apiVersion, VK_API_VERSION_1_3);"
+			case "vkGetPhysicalDeviceProperties2", "vkGetPhysicalDeviceProperties2KHR":
+				adjust_api_version = "\n  pProperties_host->properties.apiVersion = std::min(pProperties_host->properties.apiVersion, VK_API_VERSION_1_3);"
+			}
+		}
+		if (params_are_compatible && adjust_api_version == "") || name == "vkAllocateCommandBuffers" || name == "vkBeginCommandBuffer" {
 			continue
 		}
 		declare_ret := ""
@@ -3573,7 +3582,7 @@ func printCustomTrampolies(w io.Writer, sorted_command_names []string, commands 
   auto [%[3]s_guest] = GuestParamsValues<PFN_%[1]s%[2]s>(state);
   [[maybe_unused]] bool out_of_memory;
   %[5]s;
-  %[6]scallee_function(%[4]s_host);
+  %[6]scallee_function(%[4]s_host);%[7]s
 }
 
 `,
@@ -3582,7 +3591,8 @@ func printCustomTrampolies(w io.Writer, sorted_command_names []string, commands 
 			strings.Join(param_names, "_guest, "),
 			strings.Join(param_names, "_host, "),
 			strings.Join(variable_declarations, ";\n  "),
-			declare_ret)
+			declare_ret,
+			adjust_api_version)
 		if err != nil {
 			return err
 		}
@@ -3700,6 +3710,9 @@ func printMaps(w io.Writer, sorted_command_names []string, commands map[string]c
 		// These functions are compatible based on signatures, but actually need special processing.
 		case "vkGetDeviceProcAddr", "vkGetInstanceProcAddr":
 			params_are_compatible = false
+		case "vkGetPhysicalDeviceProperties":
+			// The API 34 proxy cannot advertise a later ICD core version.
+			params_are_compatible = guest_arch != cpp_types.Arm64
 		}
 		for i := uint(0); i < command.NumField(guest_arch); i++ {
 			param_type := command.Field(i, guest_arch).Type()
@@ -3726,7 +3739,7 @@ func printMaps(w io.Writer, sorted_command_names []string, commands map[string]c
 		}
 		// Data structures in vkEnumerate{Device,Instance}ExtensionProperties are compatible,
 		// but we need to filter out unsupported extensions.
-		if params_are_compatible && name != "vkEnumerateDeviceExtensionProperties" && name != "vkEnumerateInstanceExtensionProperties" {
+		if (params_are_compatible || name == "vkGetPhysicalDeviceProperties") && name != "vkEnumerateDeviceExtensionProperties" && name != "vkEnumerateInstanceExtensionProperties" {
 			command_wrappers = append(command_wrappers, fmt.Sprintf(
 				"{\"%[1]s\", [](GuestAddr pc) { return WrapGuestFunctionImpl(pc, kGuestFunctionWrapperSignature<%[2]s>, RunGuestCall, \"%[1]s\"); }}",
 				name,
