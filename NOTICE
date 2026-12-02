@@ -4,9 +4,10 @@ Android Open Source Project: platform/frameworks/libs/native_bridge_support
 Copyright The Android Open Source Project.
 Licensed under the Apache License, Version 2.0 (see LICENSE).
 
-Modifications for Android 14 are the commits after
-ffd3f17ebbb244c01c274b6f527d016efc393813 (android-16.0.0_r4); their
-authors are recorded in the Git history.
+Modifications for Android 14: The Leptronator contributors. They are
+the commits after ffd3f17ebbb244c01c274b6f527d016efc393813
+(android-16.0.0_r4); their authors are recorded in the Git history. AOSP
+copyright notices are unchanged.
 
 Android is a trademark of Google LLC. This project is not affiliated with,
 endorsed by or sponsored by Google.
