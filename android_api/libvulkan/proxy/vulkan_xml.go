@@ -811,6 +811,12 @@ func VulkanTypesfromXML(registry *registry) (sorted_type_names []string, types m
 
 func vulkanBaseTypeFromXML(typе *typeInfo) (cpp_types.Type, error) {
 	RawXML := strings.TrimSpace(space.ReplaceAllString(typе.RawXML, " "))
+	// Leptronator A14: Android 14's vk.xml (VK_HEADER_VERSION 275) predates the
+	// Objective-C-only __unsafe_unretained qualifier on the MTL*_id typedefs.
+	// It does not affect the C/C++ branch (void*), so accept the older spelling.
+	if !strings.Contains(RawXML, "__unsafe_unretained") {
+		RawXML = strings.ReplaceAll(RawXML, "; typedef id&lt;", "; typedef __unsafe_unretained id&lt;")
+	}
 	if typе.Name == "CAMetalLayer" {
 		if RawXML != "#ifdef __OBJC__ @class CAMetalLayer; #else typedef void <name>CAMetalLayer</name>; #endif" {
 			return nil, errors.New("Unexpected define \"" + typе.Name + "\": \"" + typе.RawXML + "\"\"")
