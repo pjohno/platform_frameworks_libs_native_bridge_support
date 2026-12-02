@@ -228,7 +228,9 @@ void DoCustomTrampolineWithThunk_vkGetDeviceProcAddr(HostCode callee, ProcessSta
   const auto& function_map = GetMapForvkGetProcAddr();
   if (auto conversion = FindElementByName(function_map, function_name)) {
     auto func = callee_function(device, function_name);
-    WrapHostFunctionImpl(reinterpret_cast<void*>(func), conversion->trampoline, function_name);
+    if (func) {
+      WrapHostFunctionImpl(reinterpret_cast<void*>(func), conversion->trampoline, function_name);
+    }
     auto&& [ret] = GuestReturnReference<PFN_vkGetDeviceProcAddr>(state);
     ret = PFN_vkVoidFunction(func);
     return;
@@ -245,7 +247,9 @@ void DoCustomTrampolineWithThunk_vkGetInstanceProcAddr(HostCode callee, ProcessS
   const auto& function_map = GetMapForvkGetProcAddr();
   if (auto conversion = FindElementByName(function_map, function_name)) {
     auto func = callee_function(instance, function_name);
-    WrapHostFunctionImpl(reinterpret_cast<void*>(func), conversion->trampoline, function_name);
+    if (func) {
+      WrapHostFunctionImpl(reinterpret_cast<void*>(func), conversion->trampoline, function_name);
+    }
     auto&& [ret] = GuestReturnReference<PFN_vkGetInstanceProcAddr>(state);
     ret = PFN_vkVoidFunction(func);
     return;
@@ -369,7 +373,10 @@ void RunGuest_vkGetDeviceProcAddr(GuestAddr pc, GuestArgumentBuffer* buf) {
     RunGuestCall(pc, buf);
     auto&& [host_result] = HostResultReference<PFN_vkGetDeviceProcAddr>(buf);
     auto [guest_result] = GuestResultValue<PFN_vkGetDeviceProcAddr>(buf);
-    host_result = bit_cast<PFN_vkVoidFunction>(conversion->wrapper(ToGuestAddr(guest_result)));
+    const GuestAddr guest_pc = ToGuestAddr(guest_result);
+    host_result = guest_pc != kNullGuestAddr
+                      ? bit_cast<PFN_vkVoidFunction>(conversion->wrapper(guest_pc))
+                      : nullptr;
     return;
   }
   ALOGE("Unknown function is used with vkGetDeviceProcAddr: %s", function_name);
@@ -384,13 +391,16 @@ void RunGuest_vkGetInstanceProcAddr(GuestAddr pc, GuestArgumentBuffer* buf) {
 
   if (auto conversion = FindElementByName(function_map, function_name)) {
     RunGuestCall(pc, buf);
-    auto&& [host_result] = HostResultReference<PFN_vkGetDeviceProcAddr>(buf);
-    auto [guest_result] = GuestResultValue<PFN_vkGetDeviceProcAddr>(buf);
-    host_result = bit_cast<PFN_vkVoidFunction>(conversion->wrapper(ToGuestAddr(guest_result)));
+    auto&& [host_result] = HostResultReference<PFN_vkGetInstanceProcAddr>(buf);
+    auto [guest_result] = GuestResultValue<PFN_vkGetInstanceProcAddr>(buf);
+    const GuestAddr guest_pc = ToGuestAddr(guest_result);
+    host_result = guest_pc != kNullGuestAddr
+                      ? bit_cast<PFN_vkVoidFunction>(conversion->wrapper(guest_pc))
+                      : nullptr;
     return;
   }
   ALOGE("Unknown function is used with vkGetInstanceProcAddr: %s", function_name);
-  auto&& [result] = HostResultReference<PFN_vkGetDeviceProcAddr>(buf);
+  auto&& [result] = HostResultReference<PFN_vkGetInstanceProcAddr>(buf);
   result = bit_cast<PFN_vkVoidFunction>(nullptr);
 }
 
@@ -402,7 +412,25 @@ void RunGuest_vkGetInstanceProcAddr(GuestAddr pc, GuestArgumentBuffer* buf) {
 
 #elif defined(NATIVE_BRIDGE_GUEST_ARCH_ARM64) && defined(__x86_64__)
 
-#include "trampolines_arm64_to_x86_64-inl.h"  // generated file NOLINT [build/include]
+namespace {
+
+// The static entrypoints are the loader's exports. Extension-only functions
+// continue to resolve through the registry-generated ProcAddr map.
+constexpr TrampolineFunc VulkanTrampoline(const char* name) {
+  return FindElementByName(GetMapForvkGetProcAddr(), name)->trampoline;
+}
+
+constexpr KnownTrampoline kKnownTrampolines[] = {
+    {"android_convertGralloc0To1Usage", GetTrampolineFunc<auto(int32_t, void*, void*) -> void>(), nullptr},
+    {"android_convertGralloc1To0Usage", GetTrampolineFunc<auto(uint64_t, uint64_t) -> int32_t>(), nullptr},
+#define VULKAN_EXPORT(name) {#name, VulkanTrampoline(#name), nullptr},
+#include "../vulkan_api34_exports.inc"
+#undef VULKAN_EXPORT
+};
+
+constexpr std::array<KnownVariable, 0> kKnownVariables{};
+
+}  // namespace
 
 #elif defined(NATIVE_BRIDGE_GUEST_ARCH_RISCV64) && defined(__x86_64__)
 
@@ -418,8 +446,8 @@ extern "C" void InitProxyLibrary(ProxyLibraryBuilder* builder) {
   builder->Build("libvulkan.so",
                  sizeof(kKnownTrampolines) / sizeof(kKnownTrampolines[0]),
                  kKnownTrampolines,
-                 sizeof(kKnownVariables) / sizeof(kKnownVariables[0]),
-                 kKnownVariables);
+                 std::size(kKnownVariables),
+                 std::data(kKnownVariables));
   for (const auto& named_wrapper : GetMapForRunGuestvkGetInstanceProcAddr()) {
     RegisterKnownGuestFunctionWrapper(named_wrapper.name, named_wrapper.wrapper);
   }
