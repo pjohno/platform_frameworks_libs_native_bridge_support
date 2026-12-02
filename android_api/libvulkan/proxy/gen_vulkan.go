@@ -2965,7 +2965,7 @@ func makeInitializerList(initializer_list []string, mode initializeStructMode, c
 							convert_to_guest,
 							fmt.Sprintf("%s%s[%d].", prefix, field_name, cur_index),
 							fmt.Sprintf("%s%s[%d].", origin, field_name, cur_index),
-							fmt.Sprintf("[%d]", origin, field_name, cur_index),
+							fmt.Sprintf("[%d]", cur_index),
 							elem,
 							host_arch,
 							guest_arch)
@@ -2984,7 +2984,7 @@ func makeInitializerList(initializer_list []string, mode initializeStructMode, c
 					convert_to_guest,
 					fmt.Sprintf("%s%s[%d].", prefix, field_name, max_index),
 					fmt.Sprintf("%s%s[%d].", origin, field_name, max_index),
-					fmt.Sprintf("[%d]", origin, field_name, max_index),
+					fmt.Sprintf("[%d]", max_index),
 					elem,
 					host_arch,
 					guest_arch)
