@@ -428,7 +428,7 @@ constexpr KnownTrampoline kKnownTrampolines[] = {
 #undef VULKAN_EXPORT
 };
 
-constexpr std::array<KnownVariable, 0> kKnownVariables{};
+constexpr KnownVariable kKnownVariables[] = {};
 
 }  // namespace
 
@@ -446,8 +446,8 @@ extern "C" void InitProxyLibrary(ProxyLibraryBuilder* builder) {
   builder->Build("libvulkan.so",
                  sizeof(kKnownTrampolines) / sizeof(kKnownTrampolines[0]),
                  kKnownTrampolines,
-                 std::size(kKnownVariables),
-                 std::data(kKnownVariables));
+                 sizeof(kKnownVariables) / sizeof(kKnownVariables[0]),
+                 kKnownVariables);
   for (const auto& named_wrapper : GetMapForRunGuestvkGetInstanceProcAddr()) {
     RegisterKnownGuestFunctionWrapper(named_wrapper.name, named_wrapper.wrapper);
   }
