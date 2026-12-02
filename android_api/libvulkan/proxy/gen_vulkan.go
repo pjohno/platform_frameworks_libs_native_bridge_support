@@ -3738,11 +3738,11 @@ func printMaps(w io.Writer, sorted_command_names []string, commands map[string]c
 				command.Name(guest_arch)))
 		}
 	}
-	_, err = fmt.Fprintf(w, `auto& GetMapForvkGetProcAddr() {
-  static constexpr std::array<NamedTrampolineFunc, %[1]d> map{
-      {%[2]s}};
-  static_assert(IsSorted(std::begin(map), std::end(map), StrCmpLessName));
-  return map;
+	_, err = fmt.Fprintf(w, `constexpr std::array<NamedTrampolineFunc, %[1]d> kVulkanProcAddrMap{{%[2]s}};
+static_assert(IsSorted(std::begin(kVulkanProcAddrMap), std::end(kVulkanProcAddrMap), StrCmpLessName));
+
+constexpr auto& GetMapForvkGetProcAddr() {
+  return kVulkanProcAddrMap;
 }
 
 auto& GetMapForRunGuestvkGetInstanceProcAddr() {

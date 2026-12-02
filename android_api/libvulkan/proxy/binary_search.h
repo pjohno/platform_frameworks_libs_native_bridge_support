@@ -78,9 +78,9 @@ inline constexpr class StrCmpLessName {
 } StrCmpLessName;
 
 template <typename Array>
-auto FindElementByName(const Array& array, const char* name) {
+constexpr auto FindElementByName(const Array& array, const char* name) {
   auto element = std::lower_bound(std::begin(array), std::end(array), name, StrCmpLessName);
-  if (element != std::end(array) and strcmp(element->name, name) == 0) {
+  if (element != std::end(array) and !StrCmpLess(name, element->name)) {
     return element;
   }
   return decltype(element){};
