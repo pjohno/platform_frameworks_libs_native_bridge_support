@@ -13,6 +13,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 //
+// Modified by The Leptronator contributors for Android 14 (API 34); see the Git history for the changes.
+//
 
 #ifndef BERBERIS_ANDROID_API_LIBVULKAN_SEARCH_H_
 #define BERBERIS_ANDROID_API_LIBVULKAN_SEARCH_H_
