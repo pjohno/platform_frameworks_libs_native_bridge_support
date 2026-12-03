@@ -43,4 +43,8 @@ verification steps are in Leptronator's `leptronator/docs/BUILDING.md`.
 
 Apache License 2.0 (LICENSE). All AOSP copyright notices are kept. Our
 modifications are the commits after `ffd3f17e`, and their authors are in
-the Git history.
+the Git history. They are by the project maintainer (`pjohno`) and were
+developed with AI assistance (Anthropic's Claude). On 2026-12-03 they were
+re-recorded from an earlier development identity to the maintainer
+identity; [HISTORY.md](HISTORY.md) maps every original commit to its
+corrected one.
